@@ -31,4 +31,11 @@ Once a day, the Canary workflow (`.github/workflows/canary.yml`) checks that the
 
 Pushes to `master` run the tests and deploy to the `Pun` AWS Lambda function through GitHub Actions (see `.github/workflows/deploy.yml`). To redeploy without a code change, use "Run workflow" on the Actions tab.
 
-The workflow signs in to AWS with GitHub OIDC using the IAM role in the `AWS_ROLE_ARN` repo variable. The Lambda sits behind AWS API Gateway at `pun.andrewmacheret.com`. The `live` stage's settings, which aren't in git, limit it to 20 requests a second with bursts of 40.
+The workflow signs in to AWS with GitHub OIDC using the IAM role in the `AWS_ROLE_ARN` repo variable. The Lambda sits behind AWS API Gateway at `pun.andrewmacheret.com`. The `live` stage's settings, which aren't in git, limit it to 20 requests a second with bursts of 40. Any site may call it, so the Lambda sends `Access-Control-Allow-Origin: *` itself.
+
+## Run your own copy
+
+Follow the [shared steps](https://github.com/andrewmacheret/andrewmacheret.com#running-your-own-copy-of-a-project) for the deploy workflow and the Lambda, except the API. The Lambda reads the REST API event's `resource` field, so it needs a REST API, not an HTTP API:
+
+- Function `Pun`: `provided.al2023` on arm64. Its execution role only needs `AWSLambdaBasicExecutionRole`.
+- A REST API with a `live` stage, throttled, and an edge-optimized custom domain (so its ACM certificate is in `us-east-1`). `GET /` and `GET /healthcheck` are both Lambda proxy integrations.
